@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+
+{% block title %}{{ repo.name }} - Project View{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb bg-secondary border-tertiary">
+                <li class="breadcrumb-item"><a href="{{ url_for('user_dashboard') }}" class="text-accent">Dashboard</a>
+                </li>
+                <li class="breadcrumb-item active text-light" aria-current="page">{{ repo.name }}</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <!-- LEFT COLUMN: Project Details & Files -->
+    <div class="col-md-8">
+
+        <!-- PROJECT INFO -->
+        <div class="card bg-secondary border-tertiary mb-4">
+            <div class="card-header border-tertiary d-flex justify-content-between align-items-center">
+                <h4 class="mb-0 text-light"><i class="fas fa-project-diagram mr-2"></i> {{ repo.name }}</h4>
+                <span class="badge badge-{{ 'success' if repo.status == 'approved' else 'warning' }}">{{
+                    repo.status|title }}</span>
+            </div>
+            <div class="card-body text-light">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <small class="text-muted d-block uppercase-tracking">Project Manager</small>
+                        <span class="h6">{{ repo.manager_name }}</span>
+                    </div>
+                    <div class="col-md-6 text-md-right">
+                        <small class="text-muted d-block uppercase-tracking">Created By</small>
+                        <span class="h6">{{ repo.created_by_name }}</span>
+                    </div>
+                </div>
+                <hr class="border-tertiary">
+                <h6 class="text-accent">Description</h6>
+                <p class="text-light">{{ repo.description }}</p>
+                <div class="text-muted small mt-3">
+                    <i class="far fa-clock mr-1"></i> Last Updated: {{ repo.last_updated.strftime('%Y-%m-%d') }} |
+                    <i class="far fa-calendar-alt mr-1"></i> Duration: {{ repo.duration_months }} Months
+                </div>
+            </div>
+        </div>
+
+        <!-- REPOSITORY FILES -->
+        <div class="card bg-secondary border-tertiary mb-4">
+            <div class="card-header border-tertiary d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 text-light"><i class="fas fa-file-code mr-2"></i> Repository Files</h5>
+                {% if can_manage or is_member %}
+                <button class="btn btn-sm btn-primary" type="button" data-toggle="collapse"
+                    data-target="#uploadCollapse">
+                    <i class="fas fa-upload mr-1"></i> Upload File
+                </button>
+                {% endif %}
+            </div>
+
+            {% if can_manage or is_member %}
+            <div class="collapse p-3 border-bottom border-tertiary bg-navy" id="uploadCollapse">
+                <form action="{{ url_for('upload_file', repo_id=repo.id) }}" method="POST"
+                    enctype="multipart/form-data">
+                    <div class="form-group">
+                        <label class="text-light">Select File</label>
+                        <input type="file" name="file" class="form-control-file text-light" required>
+                    </div>
+                    <button type="submit" class="btn btn-success btn-sm">Upload Now</button>
+                </form>
+            </div>
+            {% endif %}
+
+            <div class="card-body p-0 table-responsive">
+                {% if has_source_access %}
+                {% if files %}
+                <table class="table table-hover mb-0 text-light">
+                    <thead>
+                        <tr>
+                            <th>Filename</th>
+                            <th>Section</th>
+                            <th>Size/Type</th>
+                            <th>Date</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for file in files %}
+                        <tr>
+                            <td class="text-accent font-weight-bold">
+                                <i class="far fa-file mr-2"></i> {{ file.filename }}
+                            </td>
+                            <td>{{ file.section }}</td>
+                            <td>{{ file.file_type }}</td>
+                            <td>{{ file.uploaded_at.strftime('%Y-%m-%d') }}</td>
+                            <td>
+                                <!-- Secure Download Link -->
+                                <a href="{{ url_for('download_file', repo_id=repo.id, file_id=file.id) }}"
+                                    class="btn btn-xs btn-outline-info">
+                                    <i class="fas fa-download"></i> Download
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="text-center p-4 text-muted">
+                    <i class="fas fa-folder-open fa-3x mb-3 text-tertiary"></i>
+                    <p>No files uploaded yet.</p>
+                </div>
+                {% endif %}
+                {% else %}
+                <div class="text-center p-5">
+                    <i class="fas fa-lock fa-3x mb-3 text-warning"></i>
+                    <h5 class="text-light">Source Code is Private</h5>
+                    <p class="text-muted mb-3">You do not have permission to view the source code of this repository.
+                    </p>
+                    {% if current_user.is_authenticated %}
+                    <a href="{{ url_for('request_source_access', repo_id=repo.id) }}" class="btn btn-info">
+                        <i class="fas fa-key mr-2"></i> Request Access
+                    </a>
+                    {% else %}
+                    <a href="{{ url_for('login') }}" class="btn btn-primary">Login to Request Access</a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT COLUMN: Members & Metadata -->
+    <div class="col-md-4">
+
+        <!-- TEAM MEMBERS -->
+        <div class="card bg-secondary border-tertiary mb-4">
+            <div class="card-header border-tertiary d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 text-light"><i class="fas fa-users mr-2"></i> Project Team</h5>
+            </div>
+
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush bg-secondary">
+                    <!-- OWNER -->
+                    <li
+                        class="list-group-item bg-secondary border-tertiary text-light d-flex justify-content-between align-items-center">
+                        <div>
+                            <i class="fas fa-user-tie text-accent mr-2"></i> {{ repo.owner.name }}
+                            <br><small class="text-muted ml-4">Owner</small>
+                        </div>
+                    </li>
+
+                    <!-- MEMBERS -->
+                    {% for member in members %}
+                    <li
+                        class="list-group-item bg-secondary border-tertiary text-light d-flex justify-content-between align-items-center">
+                        <div>
+                            <i class="fas fa-user text-muted mr-2"></i> {{ member.user.name }}
+                            <br><small class="text-muted ml-4">Member</small>
+                        </div>
+                        {% if can_manage %}
+                        <a href="{{ url_for('remove_member', repo_id=repo.id, user_id=member.user_id) }}"
+                            class="btn btn-sm btn-outline-danger" title="Remove Member">
+                            <i class="fas fa-times"></i>
+                        </a>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+
+                {% if not members %}
+                <div class="p-3 text-center text-muted small">No additional members added.</div>
+                {% endif %}
+            </div>
+
+            {% if can_manage %}
+            <div class="card-footer border-tertiary bg-navy">
+                <h6 class="text-accent mb-2">Add New Member</h6>
+                <form action="{{ url_for('add_member', repo_id=repo.id) }}" method="POST">
+                    <div class="input-group">
+                        <input type="email" name="email" class="form-control form-control-sm" placeholder="User Email"
+                            required>
+                        <div class="input-group-append">
+                            <button class="btn btn-success btn-sm" type="submit">Add</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- SYSTEM METADATA -->
+        <div class="card bg-secondary border-tertiary mb-4">
+            <div class="card-header border-tertiary">
+                <h5 class="mb-0 text-light"><i class="fas fa-info-circle mr-2"></i> System Info</h5>
+            </div>
+            <div class="card-body text-light small">
+                <p class="mb-2"><strong>Repo ID:</strong> #{{ repo.id }}</p>
+                <p class="mb-2"><strong>Status:</strong> <span
+                        class="text-{{ 'success' if repo.status == 'approved' else 'warning' }}">{{ repo.status|upper
+                        }}</span></p>
+                <p class="mb-0"><strong>Timer Status:</strong> {{ repo.timer_status }}</p>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

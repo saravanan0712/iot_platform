@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Access Denied - IoT Platform{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center" style="margin-top: 100px;">
+    <div class="col-md-6 text-center">
+        <div class="card bg-secondary border-danger">
+            <div class="card-body py-5">
+                <i class="fas fa-lock fa-4x text-danger mb-4"></i>
+                <h1 class="display-4 text-light">Access Denied</h1>
+                <p class="lead text-muted mb-4">You do not have permission to view this resource.</p>
+                <hr class="border-tertiary">
+                <p class="text-light">If you believe this is an error, please contact the System Administrator.</p>
+                <a href="{{ url_for('index') }}" class="btn btn-primary mt-3">
+                    <i class="fas fa-home mr-2"></i> Return Home
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

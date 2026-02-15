@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+
+{% block title %}Login - IoT Platform{% endblock %}
+
+{% block content %}
+<style>
+    /* 1. Force Body Background Image & Remove Solid Pattern */
+    body {
+        background: url("{{ url_for('static', filename='img/login_bg.jpg') }}") no-repeat center center fixed !important;
+        background-size: cover !important;
+        height: 100vh;
+        margin: 0;
+        padding: 0;
+        overflow-x: hidden;
+    }
+
+    /* 2. Hide Header Timer specifically on this page */
+    #live-clock {
+        display: none !important;
+    }
+
+    /* 3. Remove any inherited backgrounds from containers */
+    .container,
+    .row,
+    .col-md-5,
+    .navbar {
+        background: transparent !important;
+        background-color: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+    }
+
+    /* 4. Optimized Glass Morphism Style */
+    .glass-effect {
+        background: rgba(20, 30, 60, 0.25) !important;
+        /* Lighter transparency */
+        backdrop-filter: blur(6px);
+        /* Reduced blur for clarity */
+        -webkit-backdrop-filter: blur(6px);
+        border: 1px solid rgba(255, 255, 255, 0.15) !important;
+        /* Subtle border */
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25) !important;
+        /* Soft shadow */
+        border-radius: 16px;
+        transition: all 0.3s ease-in-out;
+    }
+
+    /* Specific overrides for Login Clock Container */
+    .login-clock-container {
+        text-align: center;
+        padding: 30px;
+        margin-bottom: 30px;
+        animation: fadeInDown 1s ease-out;
+        /* Inheriting glass-effect properties directly via class */
+    }
+
+    .login-clock-time {
+        font-family: 'Playfair Display', serif;
+        font-size: 4rem;
+        font-weight: 700;
+        color: #ffffff;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        line-height: 1;
+        margin-bottom: 5px;
+    }
+
+    .login-clock-date {
+        font-family: 'Inter', sans-serif;
+        font-size: 1.1rem;
+        color: #64ffda;
+        /* Accent color */
+        text-transform: uppercase;
+        letter-spacing: 3px;
+        font-weight: 600;
+        text-shadow: 0 1px 5px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Login Card Styles */
+    .glass-card {
+        padding: 0;
+        animation: fadeInUp 1s ease-out;
+    }
+
+    .glass-header {
+        background-color: rgba(255, 255, 255, 0.05) !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 1.5rem;
+        border-radius: 16px 16px 0 0;
+    }
+
+    .glass-header h4 {
+        font-weight: 700;
+        letter-spacing: 1px;
+        color: #ffffff;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+
+    .form-control {
+        background: rgba(255, 255, 255, 0.1) !important;
+        /* Lighter input background */
+        border: 1px solid rgba(255, 255, 255, 0.2) !important;
+        color: #ffffff !important;
+        transition: all 0.3s ease-in-out;
+        border-radius: 8px;
+    }
+
+    .form-control:focus {
+        background: rgba(255, 255, 255, 0.15) !important;
+        border-color: #64ffda !important;
+        box-shadow: 0 0 10px rgba(100, 255, 218, 0.2);
+    }
+
+    .form-control::placeholder {
+        color: rgba(255, 255, 255, 0.6);
+    }
+
+    .input-group-text {
+        background: rgba(255, 255, 255, 0.1) !important;
+        border: 1px solid rgba(255, 255, 255, 0.2) !important;
+        border-right: none !important;
+        color: #64ffda !important;
+        border-radius: 8px 0 0 8px;
+    }
+
+    /* Fix input group rounded corners */
+    .input-group>.form-control {
+        border-radius: 0 8px 8px 0 !important;
+    }
+
+    .btn-primary {
+        background: rgba(100, 255, 218, 0.15);
+        /* Semi-transparent button */
+        border: 1px solid #64ffda;
+        color: #64ffda;
+        padding: 12px;
+        font-size: 1rem;
+        letter-spacing: 1.5px;
+        transition: all 0.3s ease-in-out;
+        border-radius: 8px;
+        backdrop-filter: blur(4px);
+    }
+
+    .btn-primary:hover {
+        background: rgba(100, 255, 218, 0.3);
+        box-shadow: 0 0 15px rgba(100, 255, 218, 0.4);
+        transform: translateY(-2px);
+        color: #ffffff;
+    }
+
+    a {
+        color: rgba(255, 255, 255, 0.8);
+        transition: color 0.3s ease-in-out;
+        text-decoration: none;
+    }
+
+    a:hover {
+        color: #64ffda;
+        text-shadow: 0 0 5px rgba(100, 255, 218, 0.5);
+    }
+
+    /* Labels */
+    label {
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+        margin-bottom: 8px;
+    }
+
+    @keyframes fadeInDown {
+        from {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+</style>
+
+
+<div class="row justify-content-center align-items-center" style="min-height: 85vh;">
+    <div class="col-md-5">
+        <!-- ANIMATED LOGIN CLOCK -->
+        <div class="login-clock-container glass-effect">
+            <div id="clock-time-login" class="login-clock-time">--:-- --</div>
+            <div id="clock-date-login" class="login-clock-date">LOADING DATE...</div>
+        </div>
+
+        <!-- Login Card with Glass Effect -->
+        <div class="card glass-card glass-effect mt-4">
+            <div class="card-header glass-header text-center">
+                <h4 class="mb-0">Admin & User Login</h4>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('login') }}">
+                    <div class="form-group">
+                        <label for="email" class="text-light small text-uppercase">Email Address</label>
+                        <div class="input-group mb-3">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-envelope"></i></span>
+                            </div>
+                            <input type="email" class="form-control" id="email" name="email" placeholder="Enter email"
+                                required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="password" class="text-light small text-uppercase">Password</label>
+                        <div class="input-group mb-3">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                            </div>
+                            <input type="password" class="form-control" id="password" name="password"
+                                placeholder="Password" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block text-uppercase font-weight-bold mt-4">
+                        Sign In <i class="fas fa-sign-in-alt ml-2"></i>
+                    </button>
+
+                    <div class="mt-4 text-center">
+                        <a href="{{ url_for('forgot_password') }}" class="small d-block mb-2">Forgot Password?</a>
+                        <a href="{{ url_for('register') }}" class="small">Don't have an account? Register here.</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="text-center mt-4 text-light small">
+            <p style="opacity: 0.8; text-shadow: 0 1px 2px rgba(0,0,0,0.5);">&copy; 2026 Intelligent IoT Platform. All
+                Rights Reserved.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

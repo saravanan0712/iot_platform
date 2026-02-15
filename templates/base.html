@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Intelligent IoT Collaboration Platform{% endblock %}</title>
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.1/css/all.min.css">
+    <!-- Google Fonts: Playfair Display (Time) & Inter (Date/UI) -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@700&display=swap"
+        rel="stylesheet">
+
+    <style>
+        :root {
+            /* Enterprise IoT Palette */
+            --bg-primary: #0a192f;
+            /* Deep Navy */
+            --bg-secondary: #112240;
+            /* Lighter Navy */
+            --bg-tertiary: #233554;
+            /* Border/Header */
+
+            --text-primary: #ffffff;
+            /* Clean White */
+            --text-secondary: #8892b0;
+            /* Slate Gray */
+
+            --accent: #64ffda;
+            /* Soft Teal */
+            --danger: #ff5f5f;
+            --warning: #ffd166;
+
+            /* Typography - STRICT */
+            --font-stack: 'Times New Roman', Times, serif;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-secondary);
+            font-family: var(--font-stack) !important;
+            min-height: 100vh;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6,
+        p,
+        a,
+        button,
+        input,
+        textarea,
+        span,
+        div {
+            font-family: var(--font-stack) !important;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6 {
+            color: var(--text-primary);
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        a {
+            color: var(--accent);
+            transition: color 0.3s;
+        }
+
+        a:hover {
+            color: #fff;
+            text-decoration: none;
+        }
+
+        /* Navbar */
+        .navbar {
+            background-color: var(--bg-secondary) !important;
+            border-bottom: 2px solid var(--bg-tertiary);
+            padding: 1rem 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .navbar-brand {
+            color: var(--accent) !important;
+            font-size: 1.4rem;
+            font-weight: 700;
+        }
+
+        .nav-link {
+            color: var(--text-secondary) !important;
+            font-size: 1rem;
+            margin-left: 1rem;
+        }
+
+        .nav-link:hover {
+            color: var(--accent) !important;
+        }
+
+        .nav-link.active {
+            color: var(--accent) !important;
+            font-weight: bold;
+        }
+
+        /* Cards */
+        .card {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--bg-tertiary);
+            border-radius: 4px;
+            /* Sharp professional edges */
+            box-shadow: 0 10px 30px -15px rgba(2, 12, 27, 0.7);
+        }
+
+        .card-header {
+            background-color: var(--bg-tertiary);
+            border-bottom: 1px solid #0a192f;
+            color: var(--text-primary);
+            font-weight: 700;
+            padding: 1rem 1.5rem;
+        }
+
+        /* Buttons */
+        .btn {
+            border-radius: 2px;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+            font-weight: 700;
+            padding: 0.6rem 1.2rem;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background-color: transparent;
+            border: 1px solid var(--accent);
+            color: var(--accent);
+        }
+
+        .btn-primary:hover {
+            background-color: rgba(100, 255, 218, 0.1);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .btn-success {
+            background-color: var(--accent);
+            border: 1px solid var(--accent);
+            color: var(--bg-primary);
+        }
+
+        .btn-success:hover {
+            background-color: #4cdbb5;
+            border-color: #4cdbb5;
+            color: var(--bg-primary);
+        }
+
+        /* Tables */
+        .table {
+            color: var(--text-secondary);
+        }
+
+        .table thead th {
+            border-bottom: 2px solid var(--accent);
+            color: var(--text-primary);
+            text-transform: uppercase;
+            font-size: 0.9rem;
+        }
+
+        .table td {
+            border-top: 1px solid var(--bg-tertiary);
+            vertical-align: middle;
+        }
+
+        .table-hover tbody tr:hover {
+            background-color: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        /* Forms */
+        .form-control {
+            background-color: var(--bg-primary);
+            border: 1px solid var(--bg-tertiary);
+            color: var(--text-primary);
+            border-radius: 2px;
+        }
+
+        .form-control:focus {
+            background-color: var(--bg-secondary);
+            border-color: var(--accent);
+            color: var(--text-primary);
+            box-shadow: none;
+        }
+
+        /* Utility */
+        .text-accent {
+            color: var(--accent) !important;
+        }
+
+        .bg-navy {
+            background-color: var(--bg-primary) !important;
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+        <a class="navbar-brand" href="{{ url_for('index') }}">
+            <i class="fas fa-project-diagram mr-2"></i> IoT Platform
+        </a>
+        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <!-- Real-time Clock -->
+            <span class="navbar-text mr-3 text-accent font-weight-bold" id="live-clock"
+                style="font-family: 'Courier New', monospace; letter-spacing: 1px;">
+                --:--:--
+            </span>
+
+            <ul class="navbar-nav ml-auto">
+                {% if current_user.is_authenticated %}
+
+
+                <!-- USER DASHBOARD (All Roles) -->
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('user_dashboard') }}"><i class="fas fa-user-circle mr-1"></i>
+                        User Dashboard</a>
+                </li>
+
+                <!-- ADMIN DASHBOARD (Admin & Super Admin) -->
+                {% if current_user.role in ['admin', 'super_admin'] %}
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('admin_dashboard') }}"><i class="fas fa-tools mr-1"></i> Admin
+                        Dashboard</a>
+                </li>
+                {% endif %}
+
+                <!-- SUPER ADMIN DASHBOARD (Super Admin Only) -->
+                {% if current_user.role == 'super_admin' %}
+                <li class="nav-item">
+                    <a class="nav-link text-warning" href="{{ url_for('super_admin_dashboard') }}"><i
+                            class="fas fa-crown mr-1"></i> Super Admin</a>
+                </li>
+                {% endif %}
+
+                <li class="nav-item dropdown ml-3">
+                    <a class="nav-link dropdown-toggle btn btn-primary px-3 py-1 mt-1" href="#" id="userDropdown"
+                        data-toggle="dropdown">
+                        {{ current_user.name }}
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right bg-secondary border-secondary">
+                        <a class="dropdown-item text-light" href="{{ url_for('logout') }}">Sign Out</a>
+                    </div>
+                </li>
+                {% else %}
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('login') }}">Login</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('register') }}">Register</a></li>
+                {% endif %}
+            </ul>
+        </div>
+    </nav>
+
+    <!-- ROLE-BASED STICKY CLOCK (Authenticated Only) -->
+    {% if current_user.is_authenticated %}
+    {% if current_user.role == 'super_admin' %}
+    <!-- Super Admin Premium Clock -->
+    <div id="sticky-clock-bar" class="clock-bar-super">
+        <div class="container-fluid d-flex justify-content-between align-items-center">
+            <div class="clock-label text-warning"><i class="fas fa-crown mr-2"></i>SYSTEM AUTHORITY</div>
+            <div class="d-flex align-items-center">
+                <div id="clock-time" class="clock-time-sticky">--:--:-- --</div>
+                <div class="clock-divider">|</div>
+                <div id="clock-date" class="clock-date-sticky">LOADING...</div>
+            </div>
+        </div>
+    </div>
+    {% elif current_user.role == 'admin' %}
+    <!-- Admin Professional Clock -->
+    <div id="sticky-clock-bar" class="clock-bar-admin">
+        <div class="container-fluid d-flex justify-content-between align-items-center">
+            <div class="clock-label text-accent"><i class="fas fa-user-shield mr-2"></i>ADMINISTRATION</div>
+            <div class="d-flex align-items-center">
+                <div id="clock-time" class="clock-time-sticky">--:--:-- --</div>
+                <div class="clock-divider">|</div>
+                <div id="clock-date" class="clock-date-sticky">LOADING...</div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <!-- User Standard Clock -->
+    <div id="sticky-clock-bar" class="clock-bar-user">
+        <div class="container-fluid d-flex justify-content-center align-items-center">
+            <div id="clock-time" class="clock-time-sticky">--:--:-- --</div>
+            <div class="clock-divider">|</div>
+            <div id="clock-date" class="clock-date-sticky">LOADING...</div>
+        </div>
+    </div>
+    {% endif %}
+    {% endif %}
+
+    <div class="container" style="margin-top: 180px; margin-bottom: 50px;">
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert"
+            style="background-color: var(--bg-secondary); border: 1px solid var(--{{ 'accent' if category=='success' else 'danger' }}); color: var(--text-primary);">
+            {{ message }}
+            <button type="button" class="close text-light" data-dismiss="alert">
+                <span>&times;</span>
+            </button>
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.5.4/dist/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+
+    <style>
+        /* --- ROLE-SPECIFIC CLOCK STYLES --- */
+
+        /* 1. Sticky Bar Base */
+        #sticky-clock-bar {
+            position: fixed;
+            top: 76px;
+            /* Below navbar */
+            left: 0;
+            width: 100%;
+            padding: 8px 0;
+            z-index: 999;
+            transition: all 0.3s ease;
+        }
+
+        .clock-time-sticky {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .clock-date-sticky {
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 500;
+        }
+
+        .clock-divider {
+            margin: 0 10px;
+            color: rgba(255, 255, 255, 0.3);
+            font-size: 1.2rem;
+        }
+
+        /* 2. Super Admin Premium */
+        .clock-bar-super {
+            background: linear-gradient(90deg, #1e1b4b, #312e81);
+            /* Indigo/Deep Purple */
+            border-bottom: 2px solid #ffd700;
+            /* Gold Accent */
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            color: #fff;
+        }
+
+        .clock-bar-super .clock-time-sticky {
+            color: #ffd700;
+            text-shadow: 0 0 5px rgba(255, 215, 0, 0.5);
+        }
+
+        .clock-bar-super .clock-date-sticky {
+            color: #e0e7ff;
+        }
+
+        /* 3. Admin Professional */
+        .clock-bar-admin {
+            background: #0f172a;
+            /* Slate 900 */
+            border-bottom: 2px solid #0ea5e9;
+            /* Sky Blue Accent */
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+            color: #fff;
+        }
+
+        .clock-bar-admin .clock-time-sticky {
+            color: #38bdf8;
+        }
+
+        .clock-bar-admin .clock-date-sticky {
+            color: #94a3b8;
+        }
+
+        /* 4. User Standard */
+        .clock-bar-user {
+            background: #1e293b;
+            /* Slate 800 */
+            border-bottom: 1px solid #334155;
+            padding: 5px 0 !important;
+        }
+
+        .clock-bar-user .clock-time-sticky {
+            font-size: 1.2rem;
+            color: #cbd5e1;
+        }
+
+        .clock-bar-user .clock-date-sticky {
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+
+
+        /* 5. LOGIN PAGE GLOW CLOCK (Used in login.html) */
+        .login-clock-container {
+            text-align: center;
+            padding: 30px;
+            background: rgba(15, 23, 42, 0.8);
+            border-radius: 20px;
+            border: 1px solid rgba(20, 184, 166, 0.3);
+            box-shadow: 0 0 30px rgba(20, 184, 166, 0.15);
+            margin-bottom: 30px;
+            animation: pulse-border 3s infinite ease-in-out;
+            backdrop-filter: blur(10px);
+        }
+
+        .login-clock-time {
+            font-family: 'Playfair Display', serif;
+            font-size: 4rem;
+            font-weight: 700;
+            color: #f0f9ff;
+            text-shadow: 0 0 20px rgba(20, 184, 166, 0.6);
+            line-height: 1;
+            margin-bottom: 5px;
+        }
+
+        .login-clock-date {
+            font-family: 'Inter', sans-serif;
+            font-size: 1.1rem;
+            color: #2dd4bf;
+            /* Teal 400 */
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            font-weight: 600;
+        }
+
+        @keyframes pulse-border {
+            0% {
+                box-shadow: 0 0 30px rgba(20, 184, 166, 0.15);
+                border-color: rgba(20, 184, 166, 0.3);
+            }
+
+            50% {
+                box-shadow: 0 0 50px rgba(20, 184, 166, 0.25);
+                border-color: rgba(20, 184, 166, 0.6);
+            }
+
+            100% {
+                box-shadow: 0 0 30px rgba(20, 184, 166, 0.15);
+                border-color: rgba(20, 184, 166, 0.3);
+            }
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 768px) {
+            #sticky-clock-bar {
+                top: 60px;
+                padding: 5px 0;
+            }
+
+            .clock-time-sticky {
+                font-size: 1.2rem;
+            }
+
+            .clock-divider {
+                display: none;
+            }
+
+            /* Hide divider on super small screens sticky */
+            .clock-date-sticky {
+                display: none;
+            }
+
+            /* Hide date on super small screens sticky */
+            .login-clock-time {
+                font-size: 2.5rem;
+            }
+
+            .container {
+                margin-top: 140px !important;
+            }
+        }
+    </style>
+
+    <script>
+        // Server Time Sync Logic
+        // We get the server time from Jinja2 on page load
+        var serverTimeStr = "{{ server_now.isoformat() }}"; // e.g. 2026-03-20T17:00:00.000000
+        // Parse UTC
+        var serverTime = new Date(serverTimeStr + "Z"); // Append Z to indicate UTC
+
+        function updateLargeClock() {
+            // Increment serverTime by 1 second
+            serverTime.setSeconds(serverTime.getSeconds() + 1);
+
+            // Date Formatting
+            const dateOptions = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+            const dateString = serverTime.toLocaleDateString('en-US', dateOptions);
+
+            // Time Formatting
+            const timeOptions = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true };
+            const timeString = serverTime.toLocaleTimeString('en-US', timeOptions);
+
+            // 1. Update Sticky Clock (Dashboards)
+            const stickyTime = document.getElementById('clock-time');
+            const stickyDate = document.getElementById('clock-date');
+
+            if (stickyTime && stickyDate) {
+                stickyTime.textContent = timeString;
+                stickyDate.textContent = dateString;
+            }
+
+            // 2. Update Login Clock (Login Page)
+            const loginTime = document.getElementById('clock-time-login');
+            const loginDate = document.getElementById('clock-date-login');
+
+            if (loginTime && loginDate) {
+                loginTime.textContent = timeString;
+                loginDate.textContent = dateString;
+            }
+
+            // 3. Update Navbar Small Clock (Legacy/Backup)
+            const smallClock = document.getElementById('live-clock');
+            if (smallClock) {
+                smallClock.textContent = timeString;
+            }
+        }
+
+        // Initial Call
+        updateLargeClock();
+        // Interval
+        setInterval(updateLargeClock, 1000);
+    </script>
+    updateClock(); // Initial call
+    </script>
+</body>
+
+</html>

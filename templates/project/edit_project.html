@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Project - IoT Platform{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card bg-secondary border-tertiary shadow">
+            <div class="card-header border-tertiary">
+                <h4 class="mb-0 text-light"><i class="fas fa-edit mr-2"></i> Edit Project Details</h4>
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('edit_repo', repo_id=repo.id) }}" method="POST">
+                    <div class="form-group">
+                        <label class="text-light">Project Name</label>
+                        <input type="text" name="name" class="form-control bg-dark text-light border-secondary"
+                            value="{{ repo.name }}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="text-light">Project Manager</label>
+                        <input type="text" name="manager" class="form-control bg-dark text-light border-secondary"
+                            value="{{ repo.manager_name }}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="text-light">Description</label>
+                        <textarea name="description" class="form-control bg-dark text-light border-secondary" rows="5"
+                            required>{{ repo.description }}</textarea>
+                    </div>
+
+                    <!-- Read Only Fields for Context -->
+                    <div class="form-row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="text-muted small">Start Date</label>
+                                <input type="text" class="form-control-plaintext text-info"
+                                    value="{{ repo.start_date.strftime('%Y-%m-%d') if repo.start_date else 'N/A' }}"
+                                    readonly>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="text-muted small">End Date</label>
+                                <input type="text" class="form-control-plaintext text-warning"
+                                    value="{{ repo.end_date.strftime('%Y-%m-%d') if repo.end_date else 'N/A' }}"
+                                    readonly>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="border-tertiary">
+
+                    <div class="d-flex justify-content-between align-items-center">
+                        <a href="{{ url_for('user_dashboard') }}" class="btn btn-outline-light">Cancel</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save mr-2"></i> Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

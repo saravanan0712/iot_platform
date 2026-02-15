@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - IoT Platform{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- SIDEBAR -->
+    <div class="col-md-3 mb-4">
+        <div class="card h-100 bg-secondary border-tertiary">
+            <div class="card-header border-tertiary">
+                <h5 class="mb-0 text-light"><i class="fas fa-bars mr-2"></i> Menu</h5>
+            </div>
+            <div class="list-group list-group-flush bg-secondary">
+                <a href="#"
+                    class="list-group-item list-group-item-action bg-secondary text-light border-tertiary active">
+                    <i class="fas fa-tachometer-alt mr-2"></i> Dashboard
+                </a>
+                <a href="#admin-list"
+                    class="list-group-item list-group-item-action bg-secondary text-light border-tertiary">
+                    <i class="fas fa-user-shield mr-2"></i> Administrators
+                </a>
+                <a href="#repo-requests"
+                    class="list-group-item list-group-item-action bg-secondary text-light border-tertiary">
+                    <i class="fas fa-tasks mr-2"></i> Repo Requests
+                    {% if project_requests %}
+                    <span class="badge badge-warning float-right">{{ project_requests|length }}</span>
+                    {% endif %}
+                </a>
+                <a href="#user-management"
+                    class="list-group-item list-group-item-action bg-secondary text-light border-tertiary">
+                    <i class="fas fa-users-cog mr-2"></i> User Management
+                </a>
+                <a href="#repo-management"
+                    class="list-group-item list-group-item-action bg-secondary text-light border-tertiary">
+                    <i class="fas fa-database mr-2"></i> All Repositories
+                </a>
+                <hr class="border-tertiary my-1">
+                <a href="https://about.sundarrajan.org/projects" target="_blank"
+                    class="list-group-item list-group-item-action bg-secondary text-info border-tertiary">
+                    <i class="fas fa-external-link-alt mr-2"></i> Projects
+                </a>
+                <a href="{{ url_for('logout') }}"
+                    class="list-group-item list-group-item-action bg-secondary text-danger border-tertiary">
+                    <i class="fas fa-sign-out-alt mr-2"></i> Logout
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="col-md-9">
+        <!-- ANALYTICS -->
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="card bg-secondary border-primary text-center h-100 py-3">
+                    <h6 class="text-accent text-uppercase mb-2">Total Users</h6>
+                    <h2 class="display-4 text-light font-weight-bold mb-0">{{ total_users }}</h2>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-secondary border-warning text-center h-100 py-3">
+                    <h6 class="text-warning text-uppercase mb-2">Pending Requests</h6>
+                    <h2 class="display-4 text-light font-weight-bold mb-0">{{ pending_requests|length }}</h2>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-secondary border-success text-center h-100 py-3">
+                    <h6 class="text-success text-uppercase mb-2">Active Projects</h6>
+                    <h2 class="display-4 text-light font-weight-bold mb-0">{{ all_projects|length }}</h2>
+                </div>
+            </div>
+        </div>
+
+        <!-- EXPIRED PROJECTS ALERT -->
+        {% set expired_count = 0 %}
+        {% for p in all_projects %}
+        {% if p.timer_status == 'Expired' %}
+        {% set expired_count = expired_count + 1 %}
+        {% endif %}
+        {% endfor %}
+
+        {% if expired_count > 0 %}
+        <div class="alert alert-danger mb-4 shadow">
+            <h4 class="alert-heading"><i class="fas fa-exclamation-triangle mr-2"></i> Project Expiry Alert</h4>
+            <p>There are <strong>{{ expired_count }}</strong> projects that have expired. Please review them.</p>
+            <hr>
+            <a href="#repo-management" class="btn btn-sm btn-outline-danger">View Repositories</a>
+        </div>
+        {% endif %}
+
+        <!-- ADMIN LIST (Visual Distinction) -->
+        <div class="card bg-secondary border-tertiary mb-4" id="admin-list">
+            <div class="card-header border-tertiary">
+                <h5 class="mb-0 text-light"><i class="fas fa-user-shield mr-2"></i> System Administrators</h5>
+            </div>
+            <div class="card-body p-0 table-responsive">
+                <table class="table table-hover mb-0 text-light">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Role</th>
+                            <th>Email</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for admin in admins %}
+                        <tr class="{{ 'bg-navy' if admin.role == 'super_admin' else '' }}">
+                            <td>
+                                {% if admin.role == 'super_admin' %}
+                                <i class="fas fa-crown text-warning mr-2" title="Super Admin"></i>
+                                {% else %}
+                                <i class="fas fa-user-shield text-info mr-2"></i>
+                                {% endif %}
+                                {{ admin.name }}
+                            </td>
+                            <td>{{ admin.role|upper }}</td>
+                            <td>{{ admin.email }}</td>
+                            <td><span class="badge badge-success">Active</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- REPO REQUESTS -->
+        <div class="card bg-secondary border-tertiary mb-4" id="repo-requests">
+            <div class="card-header border-tertiary d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 text-light"><i class="fas fa-tasks mr-2"></i> Repository Creation Requests</h5>
+                {% if project_requests %}
+                <span class="badge badge-warning">Action Required</span>
+                {% endif %}
+            </div>
+            <div class="card-body p-0">
+                {% if project_requests %}
+                <ul class="list-group list-group-flush bg-secondary">
+                    {% for req in project_requests %}
+                    <li class="list-group-item bg-secondary border-tertiary text-light">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h5 class="text-accent mb-0">{{ req.repo_name }}</h5>
+                            <small class="text-muted">{{ req.created_at.strftime('%Y-%m-%d') }}</small>
+                        </div>
+                        <p class="mb-1"><strong>Manager:</strong> {{ req.manager_name }} | <strong>Requester:</strong>
+                            {{ req.user.name }}</p>
+                        <p class="text-muted small">{{ req.description }}</p>
+                        <div class="btn-group btn-group-sm">
+                            <a href="{{ url_for('handle_repo_request', req_id=req.id, action='approve') }}"
+                                class="btn btn-success">Approve & Create</a>
+                            <a href="{{ url_for('handle_repo_request', req_id=req.id, action='reject') }}"
+                                class="btn btn-danger">Reject</a>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <div class="p-4 text-center text-muted">No pending requests.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- PENDING USER REGISTRATIONS -->
+        <div class="card bg-secondary border-tertiary mb-4" id="user-management">
+            <div class="card-header border-tertiary">
+                <h5 class="mb-0 text-light"><i class="fas fa-user-plus mr-2"></i> Pending User Registrations</h5>
+            </div>
+            <div class="card-body p-0 table-responsive">
+                {% if pending_requests %}
+                <table class="table table-hover mb-0 text-light">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Email</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in pending_requests %}
+                        <tr>
+                            <td>{{ user.name }}</td>
+                            <td>{{ user.email }}</td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{{ url_for('handle_user_status', user_id=user.id, action='approve') }}"
+                                        class="btn btn-success">Approve</a>
+                                    <a href="{{ url_for('handle_user_status', user_id=user.id, action='reject') }}"
+                                        class="btn btn-danger">Reject</a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="p-4 text-center text-muted">No pending user registrations.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- ALL USERS MANAGEMENT -->
+        <div class="card bg-secondary border-tertiary mb-4" id="all-users">
+            <div class="card-header border-tertiary">
+                <h5 class="mb-0 text-light"><i class="fas fa-users mr-2"></i> All Registered Users</h5>
+            </div>
+            <div class="card-body p-0 table-responsive" style="max-height: 400px; overflow-y: auto;">
+                <table class="table table-hover mb-0 text-light">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in all_users %}
+                        <tr>
+                            <td>{{ user.name }}</td>
+                            <td>{{ user.email }}</td>
+                            <td>{{ user.role }}</td>
+                            <td>{{ user.status }}</td>
+                            <td>
+                                {% if current_user.role == 'super_admin' and user.role != 'super_admin' %}
+                                <div class="btn-group btn-group-sm">
+                                    {% if user.role == 'user' %}
+                                    <a href="{{ url_for('handle_user_status', user_id=user.id, action='promote') }}"
+                                        class="btn btn-warning" title="Promote to Admin"><i
+                                            class="fas fa-arrow-up"></i></a>
+                                    {% elif user.role == 'admin' %}
+                                    <a href="{{ url_for('handle_user_status', user_id=user.id, action='demote') }}"
+                                        class="btn btn-secondary" title="Demote to User"><i
+                                            class="fas fa-arrow-down"></i></a>
+                                    {% endif %}
+
+                                    {% if user.is_blocked %}
+                                    <a href="{{ url_for('handle_user_status', user_id=user.id, action='unblock') }}"
+                                        class="btn btn-success" title="Unblock"><i class="fas fa-unlock"></i></a>
+                                    {% else %}
+                                    <a href="{{ url_for('handle_user_status', user_id=user.id, action='block') }}"
+                                        class="btn btn-danger" title="Block"><i class="fas fa-ban"></i></a>
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- REPO MANAGEMENT (ALL REPOS) -->
+        <div class="card bg-secondary border-tertiary mb-4" id="repo-management">
+            <div class="card-header border-tertiary">
+                <h5 class="mb-0 text-light"><i class="fas fa-database mr-2"></i> All Repositories (Global View)</h5>
+            </div>
+            <div class="card-body p-0 table-responsive" style="max-height: 400px; overflow-y: auto;">
+                <table class="table table-hover mb-0 text-light">
+                    <thead>
+                        <tr>
+                            <th>Project Name</th>
+                            <th>Owner</th>
+                            <th>Manager</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for repo in all_projects %}
+                        <tr>
+                            <td class="text-accent font-weight-bold">{{ repo.name }}</td>
+                            <td>{{ repo.owner.name }}</td>
+                            <td>{{ repo.manager_name }}</td>
+                            <td>
+                                <a href="{{ url_for('view_repo', repo_id=repo.id) }}"
+                                    class="btn btn-sm btn-primary">Manage</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
