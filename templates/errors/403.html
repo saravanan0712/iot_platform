@@ -1,20 +1,30 @@
 {% extends "base.html" %}
 
-{% block title %}Access Denied - IoT Platform{% endblock %}
+{% block title %}Access Denied (403) - IoT Platform{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center" style="margin-top: 100px;">
     <div class="col-md-6 text-center">
-        <div class="card bg-secondary border-danger">
+        <div class="card bg-secondary border-danger shadow-lg">
             <div class="card-body py-5">
-                <i class="fas fa-lock fa-4x text-danger mb-4"></i>
-                <h1 class="display-4 text-light">Access Denied</h1>
-                <p class="lead text-muted mb-4">You do not have permission to view this resource.</p>
+                <i class="fas fa-shield-alt fa-4x text-danger mb-4"></i>
+                <h1 class="display-4 text-light font-weight-bold">403</h1>
+                <h3 class="text-danger mb-3">Access Denied</h3>
+                <p class="lead text-muted mb-2">
+                    You do not have permission to perform this action.
+                </p>
+                <p class="text-muted small mb-4">
+                    This incident has been logged and reported to the system administrator.
+                </p>
                 <hr class="border-tertiary">
-                <p class="text-light">If you believe this is an error, please contact the System Administrator.</p>
-                <a href="{{ url_for('index') }}" class="btn btn-primary mt-3">
-                    <i class="fas fa-home mr-2"></i> Return Home
-                </a>
+                <div class="mt-4">
+                    <a href="{{ url_for('index') }}" class="btn btn-primary mr-2">
+                        <i class="fas fa-home mr-2"></i> Return Home
+                    </a>
+                    <a href="javascript:history.back()" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left mr-2"></i> Go Back
+                    </a>
+                </div>
             </div>
         </div>
     </div>

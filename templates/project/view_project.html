@@ -23,8 +23,18 @@
         <div class="card bg-secondary border-tertiary mb-4">
             <div class="card-header border-tertiary d-flex justify-content-between align-items-center">
                 <h4 class="mb-0 text-light"><i class="fas fa-project-diagram mr-2"></i> {{ repo.name }}</h4>
-                <span class="badge badge-{{ 'success' if repo.status == 'approved' else 'warning' }}">{{
-                    repo.status|title }}</span>
+                <div class="d-flex align-items-center">
+                    <span class="badge badge-{{ 'success' if repo.status == 'approved' else 'warning' }} mr-2">{{
+                        repo.status|title }}</span>
+                    {% if can_delete %}
+                    <!-- DELETE BUTTON: Only shown when backend confirms permission -->
+                    <button type="button" class="btn btn-danger btn-sm"
+                        onclick="confirmDelete({{ repo.id }}, '{{ repo.name|e }}')"
+                        title="Delete this project permanently">
+                        <i class="fas fa-trash mr-1"></i> Delete Project
+                    </button>
+                    {% endif %}
+                </div>
             </div>
             <div class="card-body text-light">
                 <div class="row mb-3">
@@ -205,4 +215,52 @@
 
     </div>
 </div>
+
+<!-- ============================================================ -->
+<!-- DELETE CONFIRMATION MODAL                                     -->
+<!-- ============================================================ -->
+{% if can_delete %}
+<div class="modal fade" id="deleteProjectModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-secondary border-danger text-light">
+            <div class="modal-header border-danger">
+                <h5 class="modal-title text-danger" id="deleteModalLabel">
+                    <i class="fas fa-exclamation-triangle mr-2"></i> Confirm Permanent Deletion
+                </h5>
+                <button type="button" class="close text-light" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-danger border-0 mb-3">
+                    <i class="fas fa-radiation-alt mr-2"></i>
+                    <strong>This action is irreversible.</strong>
+                </div>
+                <p class="text-light mb-1">Are you sure you want to permanently delete:</p>
+                <p class="text-accent font-weight-bold h5 mb-3" id="deleteProjectName">—</p>
+                <p class="text-muted small mb-0">
+                    All associated files, members, and source code access records will be permanently removed.
+                </p>
+            </div>
+            <div class="modal-footer border-danger">
+                <button type="button" class="btn btn-outline-light" data-dismiss="modal">
+                    <i class="fas fa-times mr-1"></i> Cancel
+                </button>
+                <form id="deleteProjectForm" method="POST" action="{{ url_for('delete_repo', repo_id=repo.id) }}">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash mr-1"></i> Yes, Delete Permanently
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function confirmDelete(projectId, projectName) {
+        document.getElementById('deleteProjectName').textContent = projectName;
+        $('#deleteProjectModal').modal('show');
+    }
+</script>
+{% endif %}
 {% endblock %}

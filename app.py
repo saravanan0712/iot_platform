@@ -477,6 +477,7 @@ def admin_dashboard():
     pending_requests = User.query.filter_by(status='pending').all()
     project_requests = RepositoryRequest.query.filter_by(status='pending').all()
     all_projects = Repository.query.all()
+    total_users = User.query.count()
     
     # User Management Context
     admins = User.query.filter(User.role.in_(['admin', 'super_admin'])).order_by(User.role.desc()).all()
@@ -487,7 +488,8 @@ def admin_dashboard():
                            project_requests=project_requests,
                            all_projects=all_projects,
                            admins=admins,
-                           all_users=all_users)
+                           all_users=all_users,
+                           total_users=total_users)
 
 @app.route('/super-admin/dashboard')
 @super_admin_required
@@ -624,61 +626,98 @@ def handle_repo_request(req_id, action):
     db.session.commit()
     return redirect(url_for('admin_dashboard'))
 
-@app.route('/project/delete/<int:repo_id>')
+@app.route('/project/delete/<int:repo_id>', methods=['POST'])
 @login_required
 def delete_repo(repo_id):
-    repo = Repository.query.get_or_404(repo_id)
-    
-    # ROLE-BASED DELETION LOGIC
-    is_authorized = False
-    
-    # 1. User: Can delete ONLY their own projects
-    if current_user.role == 'user':
-        if repo.owner_id == current_user.id:
-            is_authorized = True
-            
-    # 2. Admin: Can delete User projects, Other Admin projects, and Own projects.
-    #    CANNOT delete Super Admin projects.
-    elif current_user.role == 'admin':
-        if repo.owner_id == current_user.id:
-            is_authorized = True
-        elif repo.owner.role == 'user':
-            is_authorized = True
-        elif repo.owner.role == 'admin':
-            is_authorized = True
-        # Explicitly denied if owner is Super Admin
-            
-    # 3. Super Admin: Can delete User and Admin projects.
-    #    CANNOT delete Own (System Protection) or Other Super Admin projects (if any).
-    elif current_user.role == 'super_admin':
-        if repo.owner.role == 'user':
-            is_authorized = True
-        elif repo.owner.role == 'admin':
-            is_authorized = True
-        elif repo.owner_id == current_user.id:
-             # User requested Super Admin can delete own, ensuring consistency with prompt "Can delete their own projects"
-             is_authorized = True
-             
-    if not is_authorized:
-        app.logger.warning(f"Unauthorized Deletion Attempt: User {current_user.name} (ID: {current_user.id}) tried to delete Repo {repo.id} owned by {repo.owner.name} ({repo.owner.role})")
-        flash('Permission Denied: You cannot delete this project.', 'danger')
-        abort(403)
-        
-    try:
-        # Log Deletion Event
-        app.logger.info(f"Project Deletion: ID={repo.id}, Name='{repo.name}', DeletedBy={current_user.name} ({current_user.role}), Time={datetime.utcnow()}")
+    """
+    Secure project deletion endpoint with strict role-based access control.
 
-        # Delete project directory (optional, but good for cleanup)
-        # shutil.rmtree(os.path.join(app.config['UPLOAD_FOLDER'], str(repo.owner_id), secure_filename(repo.name)), ignore_errors=True)
-        # Using DB cascade for database records
-        
+    RBAC Matrix:
+      - User       : Can delete ONLY their own projects.
+      - Admin      : Can delete own projects + projects owned by Users.
+                     CANNOT delete projects owned by other Admins or Super Admins.
+      - Super Admin: Can delete projects owned by Users or Admins.
+                     CANNOT delete any Super Admin project (including their own).
+
+    Security:
+      - POST-only to prevent CSRF via link-clicking.
+      - All attempts (authorized and unauthorized) are logged.
+      - Returns HTTP 403 on unauthorized access.
+    """
+    repo = Repository.query.get_or_404(repo_id)
+    owner = repo.owner  # Eager-load owner for role checks
+
+    # -----------------------------------------------------------------------
+    # ROLE-BASED DELETION PERMISSION LOGIC
+    # -----------------------------------------------------------------------
+    is_authorized = False
+
+    if current_user.role == 'user':
+        # USER: Can only delete their own projects.
+        # Cannot delete projects created by other users, admins, or super admins.
+        if repo.owner_id == current_user.id:
+            is_authorized = True
+
+    elif current_user.role == 'admin':
+        # ADMIN: Can delete own projects and projects owned by regular Users.
+        # CANNOT delete projects owned by other Admins or Super Admins.
+        if repo.owner_id == current_user.id:
+            is_authorized = True
+        elif owner.role == 'user':
+            is_authorized = True
+        # Explicitly denied: owner.role == 'admin' (other admin) or 'super_admin'
+
+    elif current_user.role == 'super_admin':
+        # SUPER ADMIN: Can delete projects owned by Users or Admins.
+        # CANNOT delete Super Admin projects (system integrity protection).
+        if owner.role == 'user':
+            is_authorized = True
+        elif owner.role == 'admin':
+            is_authorized = True
+        # Explicitly denied: owner.role == 'super_admin' (including own projects)
+
+    # -----------------------------------------------------------------------
+    # AUDIT LOGGING — Log ALL attempts regardless of outcome
+    # -----------------------------------------------------------------------
+    log_msg = (
+        f"[PROJECT DELETION] "
+        f"Actor: {current_user.name} (ID={current_user.id}, Role={current_user.role}) | "
+        f"Target: Repo ID={repo.id}, Name='{repo.name}', "
+        f"Owner: {owner.name} (ID={owner.id}, Role={owner.role}) | "
+        f"Authorized: {is_authorized} | "
+        f"Timestamp: {datetime.utcnow().isoformat()}"
+    )
+
+    if not is_authorized:
+        app.logger.warning(f"[ACCESS DENIED] {log_msg}")
+        flash('Access Denied: You do not have permission to delete this project.', 'danger')
+        abort(403)
+
+    app.logger.info(f"[AUTHORIZED] {log_msg}")
+
+    # -----------------------------------------------------------------------
+    # EXECUTE DELETION
+    # -----------------------------------------------------------------------
+    try:
+        repo_name = repo.name  # Capture before deletion
+        # Cascade delete handles: RepoFile, SourceAccess, ProjectMember records
         db.session.delete(repo)
         db.session.commit()
-        flash(f'Project "{repo.name}" has been deleted.', 'success')
+
+        # Optionally clean up uploaded files from disk
+        shutil.rmtree(
+            os.path.join(app.config['UPLOAD_FOLDER'], str(owner.id), secure_filename(repo_name)),
+            ignore_errors=True
+        )
+
+        flash(f'Project "{repo_name}" has been permanently deleted.', 'success')
+        app.logger.info(f"[DELETION COMPLETE] Repo '{repo_name}' (ID={repo_id}) deleted by {current_user.name}.")
+
     except Exception as e:
         db.session.rollback()
+        app.logger.error(f"[DELETION ERROR] Repo ID={repo_id} | Error: {str(e)}")
         flash(f'Error deleting project: {str(e)}', 'danger')
-        
+
     if current_user.role in ['admin', 'super_admin']:
         return redirect(url_for('admin_dashboard'))
     return redirect(url_for('user_dashboard'))
@@ -717,41 +756,43 @@ def edit_repo(repo_id):
 @login_required
 def view_repo(repo_id):
     repo = Repository.query.get_or_404(repo_id)
-    repo = Repository.query.get_or_404(repo_id)
     files = RepoFile.query.filter_by(repo_id=repo_id).all()
     members = ProjectMember.query.filter_by(project_id=repo_id).all()
-    
+    owner = repo.owner
+
     # Permission Checks
     is_owner = (repo.owner_id == current_user.id)
     is_admin = (current_user.role in ['admin', 'super_admin'])
-    
     can_manage = (is_owner or is_admin)
-        
-    is_member = False
-    if ProjectMember.query.filter_by(project_id=repo_id, user_id=current_user.id).first():
-        is_member = True
-        
+
+    is_member = bool(ProjectMember.query.filter_by(project_id=repo_id, user_id=current_user.id).first())
+
     # Source Access Check
     has_source_access = False
     if can_manage:
         has_source_access = True
     elif SourceAccess.query.filter_by(repo_id=repo_id, user_id=current_user.id).first():
         has_source_access = True
-        
-    # Source Access Check
-    has_source_access = False
-    if can_manage:
-        has_source_access = True
-    elif SourceAccess.query.filter_by(repo_id=repo_id, user_id=current_user.id).first():
-        has_source_access = True
-        
-    return render_template('project/view_project.html', 
-                           repo=repo, 
-                           files=files, 
+
+    # -----------------------------------------------------------------------
+    # DELETE PERMISSION CHECK (mirrors delete_repo RBAC logic)
+    # -----------------------------------------------------------------------
+    can_delete = False
+    if current_user.role == 'user':
+        can_delete = (repo.owner_id == current_user.id)
+    elif current_user.role == 'admin':
+        can_delete = (repo.owner_id == current_user.id or owner.role == 'user')
+    elif current_user.role == 'super_admin':
+        can_delete = (owner.role in ['user', 'admin'])  # Cannot delete super_admin projects
+
+    return render_template('project/view_project.html',
+                           repo=repo,
+                           files=files,
                            members=members,
                            can_manage=can_manage,
                            is_member=is_member,
-                           has_source_access=has_source_access)
+                           has_source_access=has_source_access,
+                           can_delete=can_delete)
 
 @app.route('/project/<int:repo_id>/upload', methods=['POST'])
 @login_required

@@ -117,11 +117,12 @@
                                                 <i class="fas fa-edit"></i> Edit
                                             </a>
                                         </div>
-                                        <a href="{{ url_for('delete_repo', repo_id=project.id) }}"
-                                            class="btn btn-outline-danger btn-sm"
-                                            onclick="return confirm('WARNING: Are you sure you want to delete this project? This cannot be undone.');">
+                                        <!-- DELETE: POST-based, triggers confirmation modal -->
+                                        <button type="button" class="btn btn-danger btn-sm ml-1"
+                                            onclick="confirmDelete({{ project.id }}, '{{ project.name|e }}')"
+                                            title="Delete Project">
                                             <i class="fas fa-trash"></i>
-                                        </a>
+                                        </button>
                                     </div>
                                 </div>
                                 <div class="card-footer text-muted small bg-tertiary border-tertiary text-right">
@@ -200,6 +201,45 @@
     </div>
 </div>
 
+<!-- ============================================================ -->
+<!-- DELETE CONFIRMATION MODAL                                     -->
+<!-- ============================================================ -->
+<div class="modal fade" id="deleteProjectModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-secondary border-danger text-light">
+            <div class="modal-header border-danger">
+                <h5 class="modal-title text-danger" id="deleteModalLabel">
+                    <i class="fas fa-exclamation-triangle mr-2"></i> Confirm Permanent Deletion
+                </h5>
+                <button type="button" class="close text-light" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-danger border-0 mb-3">
+                    <i class="fas fa-radiation-alt mr-2"></i>
+                    <strong>This action is irreversible.</strong>
+                </div>
+                <p class="text-light mb-1">Are you sure you want to permanently delete:</p>
+                <p class="text-accent font-weight-bold h5 mb-3" id="deleteProjectName">—</p>
+                <p class="text-muted small mb-0">
+                    All associated files, members, and source code access records will be permanently removed.
+                </p>
+            </div>
+            <div class="modal-footer border-danger">
+                <button type="button" class="btn btn-outline-light" data-dismiss="modal">
+                    <i class="fas fa-times mr-1"></i> Cancel
+                </button>
+                <form id="deleteProjectForm" method="POST" action="">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash mr-1"></i> Yes, Delete Permanently
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Modal: Request Project -->
 <div class="modal fade" id="requestProjectModal" tabindex="-1" aria-labelledby="reqModalLabel" aria-hidden="true">
     <div class="modal-dialog">
@@ -266,6 +306,16 @@
         var activeLink = document.getElementById('link-' + sectionName);
         activeLink.classList.remove('text-light');
         activeLink.classList.add('active-nav-item', 'text-accent', 'font-weight-bold');
+    }
+
+    // -----------------------------------------------------------------------
+    // DELETE CONFIRMATION MODAL HANDLER
+    // Sets the project name and form action dynamically before showing modal.
+    // -----------------------------------------------------------------------
+    function confirmDelete(projectId, projectName) {
+        document.getElementById('deleteProjectName').textContent = projectName;
+        document.getElementById('deleteProjectForm').action = '/project/delete/' + projectId;
+        $('#deleteProjectModal').modal('show');
     }
 
     // Live Countdown Timer Logic
