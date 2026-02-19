@@ -29,6 +29,27 @@
                             required>{{ repo.description }}</textarea>
                     </div>
 
+                    <!-- Live Demo URL -->
+                    <div class="form-group">
+                        <label class="text-light">
+                            <i class="fas fa-external-link-alt mr-1 text-accent"></i> Live Demo URL
+                            <small class="text-muted ml-2">(HTTPS only — optional)</small>
+                        </label>
+                        {% if repo.live_demo_url %}
+                        <div class="mb-2">
+                            <small class="text-accent">
+                                <i class="fas fa-link mr-1"></i> Current:
+                                <a href="{{ repo.live_demo_url }}" target="_blank" rel="noopener" class="text-accent">
+                                    {{ repo.live_demo_url[:60] }}{% if repo.live_demo_url|length > 60 %}…{% endif %}
+                                </a>
+                            </small>
+                        </div>
+                        {% endif %}
+                        <input type="url" name="live_demo_url" class="form-control bg-dark text-light border-secondary"
+                            placeholder="https://your-demo-link.com" value="{{ repo.live_demo_url or '' }}">
+                        <small class="form-text text-muted">Leave blank to remove the demo link.</small>
+                    </div>
+
                     <!-- Read Only Fields for Context -->
                     <div class="form-row">
                         <div class="col-md-6">

@@ -181,15 +181,15 @@
     }
 
     .form-group label {
-        color: #E2E8F0;
-        font-size: 0.75rem;
+        color: #ffffff;
+        font-size: 0.78rem;
         text-transform: uppercase;
-        letter-spacing: 0.5px;
-        font-weight: 600;
+        letter-spacing: 0.8px;
+        font-weight: 700;
         opacity: 1;
         margin-bottom: 8px;
         display: block;
-        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+        text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9), 0 0 12px rgba(100, 255, 218, 0.15);
     }
 
     .input-group-text {
@@ -336,35 +336,42 @@
 </div>
 
 <script>
-    // Overriding the base clock update for specific Login page logic
-    function updateLoginClock() {
+    // Login page clock — uses server-synced time from base.html if available,
+    // falls back to client time so the clock always works correctly.
+    (function () {
+        // localTime mirrors the server time from base.html, or falls back to client time
+        var localTime;
         if (typeof serverTime !== 'undefined') {
-            // Hours
-            let h = serverTime.getHours();
+            localTime = new Date(serverTime.getTime());
+        } else {
+            localTime = new Date();
+        }
+
+        function updateLoginClock() {
+            // Increment by 1 second each tick
+            localTime.setSeconds(localTime.getSeconds() + 1);
+
+            var h = localTime.getHours();
             h = h % 12;
-            h = h ? h : 12; // 0 should be 12
-            let hStr = h < 10 ? '0' + h : '' + h;
+            h = h ? h : 12;
+            var hStr = h < 10 ? '0' + h : '' + h;
 
-            // Minutes
-            let m = serverTime.getMinutes();
-            let mStr = m < 10 ? '0' + m : '' + m;
-            let m1 = mStr.charAt(0);
-            let m2 = mStr.charAt(1);
+            var m = localTime.getMinutes();
+            var mStr = m < 10 ? '0' + m : '' + m;
+            var m1 = mStr.charAt(0);
+            var m2 = mStr.charAt(1);
 
-            // Seconds
-            let s = serverTime.getSeconds();
-            let sStr = s < 10 ? '0' + s : '' + s;
+            var s = localTime.getSeconds();
+            var sStr = s < 10 ? '0' + s : '' + s;
 
-            // Date
-            const dateOptions = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
-            const dateString = serverTime.toLocaleDateString('en-US', dateOptions);
+            var dateOptions = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+            var dateString = localTime.toLocaleDateString('en-US', dateOptions);
 
-            // Update DOM
-            const hElem = document.getElementById('timer-h');
-            const m1Elem = document.getElementById('timer-m1');
-            const m2Elem = document.getElementById('timer-m2');
-            const sElem = document.getElementById('timer-s');
-            const dElem = document.getElementById('clock-date-login');
+            var hElem = document.getElementById('timer-h');
+            var m1Elem = document.getElementById('timer-m1');
+            var m2Elem = document.getElementById('timer-m2');
+            var sElem = document.getElementById('timer-s');
+            var dElem = document.getElementById('clock-date-login');
 
             if (hElem) hElem.textContent = hStr;
             if (m1Elem) m1Elem.textContent = m1;
@@ -372,10 +379,10 @@
             if (sElem) sElem.textContent = sStr;
             if (dElem) dElem.textContent = dateString;
         }
-    }
 
-    // Run immediately and every second
-    updateLoginClock();
-    setInterval(updateLoginClock, 1000);
+        // Initial render, then update every second
+        updateLoginClock();
+        setInterval(updateLoginClock, 1000);
+    })();
 </script>
 {% endblock %}

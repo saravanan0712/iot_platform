@@ -111,6 +111,7 @@ class Repository(db.Model):
     # Detailed Project Info
     overview = db.Column(db.Text, nullable=True)
     working = db.Column(db.Text, nullable=True)
+    live_demo_url = db.Column(db.String(500), nullable=True)  # HTTPS only, validated on save
     
     start_date = db.Column(db.DateTime, nullable=True)
     end_date = db.Column(db.DateTime, nullable=True) # Calculated on approval
@@ -458,13 +459,26 @@ def user_dashboard():
         flash('ACCOUNT RESTRICTED: You can only view your existing projects. Contact Super Admin.', 'danger')
         
     # My Managed Repositories (Own)
-    my_projects = Repository.query.filter_by(owner_id=current_user.id).all()
-    
+    my_repos = Repository.query.filter_by(owner_id=current_user.id).all()
+
+    # Build per-project can_delete list for template
+    def _can_delete(repo):
+        owner = repo.owner
+        if current_user.role == 'user':
+            return repo.owner_id == current_user.id
+        elif current_user.role == 'admin':
+            return (repo.owner_id == current_user.id or owner.role == 'user')
+        elif current_user.role == 'super_admin':
+            return owner.role in ['user', 'admin']
+        return False
+
+    my_projects = [{'repo': r, 'can_delete': _can_delete(r)} for r in my_repos]
+
     # Explore Projects (Others' Approved Projects)
     all_projects = Repository.query.filter(Repository.status=='approved', Repository.owner_id != current_user.id).all()
-    
-    return render_template('dashboards/user_dashboard.html', 
-                         my_projects=my_projects, 
+
+    return render_template('dashboards/user_dashboard.html',
+                         my_projects=my_projects,
                          all_projects=all_projects,
                          blocked=(current_user.status == 'blocked'))
 
@@ -744,8 +758,25 @@ def edit_repo(repo_id):
         repo.name = request.form.get('name')
         repo.manager_name = request.form.get('manager')
         repo.description = request.form.get('description')
+
+        # --- Live Demo URL Validation (HTTPS only, XSS prevention) ---
+        demo_url = request.form.get('live_demo_url', '').strip()
+        if demo_url:
+            # Must start with https://
+            if not demo_url.startswith('https://'):
+                flash('Live Demo URL must start with https://', 'danger')
+                return render_template('project/edit_project.html', repo=repo)
+            # Block XSS patterns
+            lower = demo_url.lower()
+            if 'javascript:' in lower or '<script' in lower or 'data:' in lower:
+                flash('Invalid Live Demo URL — potential security risk detected.', 'danger')
+                return render_template('project/edit_project.html', repo=repo)
+            repo.live_demo_url = demo_url
+        else:
+            # Allow clearing the demo URL
+            repo.live_demo_url = None
+
         repo.last_updated = datetime.utcnow()
-        
         db.session.commit()
         flash('Project updated successfully.', 'success')
         return redirect(url_for('view_repo', repo_id=repo.id))

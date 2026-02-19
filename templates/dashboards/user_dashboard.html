@@ -61,7 +61,9 @@
                 <div class="card-body">
                     {% if my_projects %}
                     <div class="row">
-                        {% for project in my_projects %}
+                        {% for item in my_projects %}
+                        {% set project = item.repo %}
+                        {% set can_delete_proj = item.can_delete %}
                         <div class="col-md-6 mb-4">
                             <div class="card h-100 bg-navy border-accent">
                                 <div class="card-body">
@@ -84,7 +86,10 @@
                                         <span class="badge badge-warning">{{ project.status|title }}</span>
                                         {% endif %}
                                     </div>
-                                    <h6 class="card-subtitle mb-2 text-muted small">Manager: {{ project.manager_name }}
+                                    <h6 class="card-subtitle mb-1 text-muted small">Manager: {{ project.manager_name }}
+                                    </h6>
+                                    <h6 class="card-subtitle mb-2 text-muted small">
+                                        <i class="fas fa-user mr-1"></i> Owner: {{ project.owner.name }}
                                     </h6>
 
                                     {% if project.status == 'approved' and project.start_date and project.end_date %}
@@ -106,8 +111,9 @@
                                     <p class="card-text text-light small mt-2">{{ project.description[:100] }}...</p>
 
                                     <hr class="border-tertiary my-2">
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <div class="btn-group btn-group-sm w-100 mr-2">
+                                    <div class="d-flex justify-content-between align-items-center flex-wrap"
+                                        style="gap:4px;">
+                                        <div class="btn-group btn-group-sm">
                                             <a href="{{ url_for('view_repo', repo_id=project.id) }}"
                                                 class="btn btn-outline-primary">
                                                 Manage
@@ -117,12 +123,22 @@
                                                 <i class="fas fa-edit"></i> Edit
                                             </a>
                                         </div>
-                                        <!-- DELETE: POST-based, triggers confirmation modal -->
-                                        <button type="button" class="btn btn-danger btn-sm ml-1"
-                                            onclick="confirmDelete({{ project.id }}, '{{ project.name|e }}')"
-                                            title="Delete Project">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
+                                        <div class="btn-group btn-group-sm">
+                                            {% if project.live_demo_url %}
+                                            <a href="{{ project.live_demo_url }}" target="_blank" rel="noopener"
+                                                class="btn btn-outline-success" title="Open Live Demo">
+                                                <i class="fas fa-external-link-alt"></i>
+                                            </a>
+                                            {% endif %}
+                                            <!-- DELETE: POST-based, triggers confirmation modal -->
+                                            {% if can_delete_proj %}
+                                            <button type="button" class="btn btn-danger btn-sm"
+                                                onclick="confirmDelete({{ project.id }}, '{{ project.name|e }}')"
+                                                title="Delete Project">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                            {% endif %}
+                                        </div>
                                     </div>
                                 </div>
                                 <div class="card-footer text-muted small bg-tertiary border-tertiary text-right">

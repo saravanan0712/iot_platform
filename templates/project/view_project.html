@@ -26,6 +26,12 @@
                 <div class="d-flex align-items-center">
                     <span class="badge badge-{{ 'success' if repo.status == 'approved' else 'warning' }} mr-2">{{
                         repo.status|title }}</span>
+                    {% if repo.live_demo_url %}
+                    <a href="{{ repo.live_demo_url }}" target="_blank" rel="noopener noreferrer"
+                        class="btn btn-sm btn-outline-info mr-2" title="Open Live Demo">
+                        <i class="fas fa-external-link-alt mr-1"></i> Open Demo
+                    </a>
+                    {% endif %}
                     {% if can_delete %}
                     <!-- DELETE BUTTON: Only shown when backend confirms permission -->
                     <button type="button" class="btn btn-danger btn-sm"
@@ -54,6 +60,50 @@
                     <i class="far fa-clock mr-1"></i> Last Updated: {{ repo.last_updated.strftime('%Y-%m-%d') }} |
                     <i class="far fa-calendar-alt mr-1"></i> Duration: {{ repo.duration_months }} Months
                 </div>
+            </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- LIVE DEMO SECTION                                            -->
+        <!-- ============================================================ -->
+        <div class="card bg-secondary border-tertiary mb-4">
+            <div class="card-header border-tertiary d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 text-light">
+                    <i class="fas fa-desktop mr-2 text-info"></i> Live Demo
+                </h5>
+                {% if can_manage %}
+                <a href="{{ url_for('edit_repo', repo_id=repo.id) }}" class="btn btn-sm btn-outline-info">
+                    <i class="fas fa-link mr-1"></i> {% if repo.live_demo_url %}Update Demo URL{% else %}Add Demo URL{%
+                    endif %}
+                </a>
+                {% endif %}
+            </div>
+            <div class="card-body p-0">
+                {% if repo.live_demo_url %}
+                <div class="demo-frame-wrapper">
+                    <iframe src="{{ repo.live_demo_url }}" class="demo-frame"
+                        sandbox="allow-same-origin allow-scripts allow-forms" loading="lazy"
+                        title="{{ repo.name }} Live Demo" allowfullscreen>
+                        <p class="text-muted p-3">Your browser does not support iframes.</p>
+                    </iframe>
+                </div>
+                <div class="p-2 text-right border-top border-tertiary">
+                    <a href="{{ repo.live_demo_url }}" target="_blank" rel="noopener noreferrer"
+                        class="btn btn-sm btn-outline-info">
+                        <i class="fas fa-external-link-alt mr-1"></i> Open in New Tab
+                    </a>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-tv fa-3x text-muted mb-3" style="opacity:0.4;"></i>
+                    <p class="text-muted mb-0">No Live Demo Available</p>
+                    {% if can_manage %}
+                    <a href="{{ url_for('edit_repo', repo_id=repo.id) }}" class="btn btn-sm btn-outline-accent mt-3">
+                        <i class="fas fa-plus mr-1"></i> Add Demo Link
+                    </a>
+                    {% endif %}
+                </div>
+                {% endif %}
             </div>
         </div>
 
@@ -263,4 +313,40 @@
     }
 </script>
 {% endif %}
+
+<style>
+    /* ---- Live Demo Iframe Styles ---- */
+    .demo-frame-wrapper {
+        width: 100%;
+        background: #060e1c;
+        border-radius: 0;
+        overflow: hidden;
+        position: relative;
+    }
+
+    .demo-frame {
+        width: 100%;
+        height: 560px;
+        border: none;
+        border-bottom: 2px solid #14B8A6;
+        display: block;
+    }
+
+    .demo-frame-wrapper::before {
+        content: '';
+        display: block;
+        height: 3px;
+        background: linear-gradient(90deg, #14B8A6, #0088ff, #14B8A6);
+    }
+
+    .btn-outline-accent {
+        color: #64ffda;
+        border-color: #64ffda;
+    }
+
+    .btn-outline-accent:hover {
+        background-color: rgba(100, 255, 218, 0.08);
+        color: #fff;
+    }
+</style>
 {% endblock %}
