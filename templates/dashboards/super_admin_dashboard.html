@@ -30,6 +30,16 @@
                 <a href="#source-requests"
                     class="list-group-item list-group-item-action bg-secondary text-light border-tertiary">
                     <i class="fas fa-code-branch mr-2"></i> Source Code Requests
+                    {% if source_requests %}
+                    <span class="badge badge-warning float-right">{{ source_requests|length }}</span>
+                    {% endif %}
+                </a>
+                <a href="#active-grants"
+                    class="list-group-item list-group-item-action bg-secondary text-accent border-tertiary">
+                    <i class="fas fa-key mr-2"></i> Active Access Grants
+                    {% if active_grants %}
+                    <span class="badge badge-success float-right">{{ active_grants|length }}</span>
+                    {% endif %}
                 </a>
             </div>
         </div>
@@ -115,12 +125,21 @@
                     <tbody>
                         {% for user in all_users %}
                         {% if user.role == 'user' %}
-                        <tr>
-                            <td>{{ user.name }}</td>
+                        <tr class="{{ 'table-danger' if user.is_blocked else '' }}">
+                            <td>
+                                {% if user.is_blocked %}
+                                <i class="fas fa-ban text-danger mr-1" title="Blocked"></i>
+                                {% endif %}
+                                {{ user.name }}
+                            </td>
                             <td>{{ user.email }}</td>
                             <td>
+                                {% if user.is_blocked %}
+                                <span class="badge badge-danger">Blocked</span>
+                                {% else %}
                                 <span class="badge badge-{{ 'success' if user.status=='approved' else 'warning' }}">{{
                                     user.status|title }}</span>
+                                {% endif %}
                             </td>
                             <td>
                                 <div class="btn-group btn-group-sm">
@@ -128,19 +147,29 @@
                                         class="btn btn-outline-success" title="Promote to Admin">
                                         <i class="fas fa-arrow-up"></i>
                                     </a>
-                                    {% if user.status == 'approved' or user.status == 'pending' %}
-                                    <a href="{{ url_for('handle_user_status', user_id=user.id, action='block') }}"
-                                        class="btn btn-outline-danger" title="Block User">
-                                        <i class="fas fa-ban"></i>
-                                    </a>
+                                    {% if not user.is_blocked %}
+                                    <form method="POST"
+                                        action="{{ url_for('block_user', user_id=user.id, action='block') }}"
+                                        style="display:inline;"
+                                        onsubmit="return confirm('Block {{ user.name }}? They will not be able to log in.')">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm" title="Block User">
+                                            <i class="fas fa-ban"></i> Block
+                                        </button>
+                                    </form>
                                     {% else %}
-                                    <a href="{{ url_for('handle_user_status', user_id=user.id, action='unblock') }}"
-                                        class="btn btn-outline-primary" title="Unblock User">
-                                        <i class="fas fa-unlock"></i>
-                                    </a>
+                                    <form method="POST"
+                                        action="{{ url_for('block_user', user_id=user.id, action='unblock') }}"
+                                        style="display:inline;"
+                                        onsubmit="return confirm('Unblock {{ user.name }}? They will regain login access.')">
+                                        <button type="submit" class="btn btn-outline-success btn-sm"
+                                            title="Unblock User">
+                                            <i class="fas fa-unlock"></i> Unblock
+                                        </button>
+                                    </form>
                                     {% endif %}
-                                    <a href="{{ url_for('delete_user', user_id=user.id) }}" class="btn btn-danger"
-                                        onclick="return confirm('Are you sure? This will delete the user and all their projects.');"
+                                    <a href="{{ url_for('delete_user', user_id=user.id) }}"
+                                        class="btn btn-danger btn-sm"
+                                        onclick="return confirm('Delete {{ user.name }}? This cannot be undone.');"
                                         title="Delete User">
                                         <i class="fas fa-trash"></i>
                                     </a>
@@ -181,6 +210,62 @@
                 </ul>
                 {% else %}
                 <div class="p-4 text-center text-muted">No pending source code access requests.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- ACTIVE SOURCE CODE ACCESS GRANTS (REVOKE)                    -->
+        <!-- ============================================================ -->
+        <div class="card bg-secondary border-accent mb-4" id="active-grants">
+            <div class="card-header border-accent d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 text-light">
+                    <i class="fas fa-key text-accent mr-2"></i> Active Source Code Access Grants
+                </h5>
+                <span class="badge badge-{{ 'success' if active_grants else 'secondary' }}">
+                    {{ active_grants|length }} Active
+                </span>
+            </div>
+            <div class="card-body p-0">
+                {% if active_grants %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 text-light">
+                        <thead class="bg-navy">
+                            <tr>
+                                <th><i class="fas fa-user mr-1"></i> User</th>
+                                <th><i class="fas fa-envelope mr-1"></i> Email</th>
+                                <th><i class="fas fa-folder mr-1"></i> Repository</th>
+                                <th><i class="fas fa-calendar mr-1"></i> Granted On</th>
+                                <th class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for grant in active_grants %}
+                            <tr>
+                                <td class="font-weight-bold text-light">{{ grant.user.name }}</td>
+                                <td class="text-muted small">{{ grant.user.email }}</td>
+                                <td class="text-accent">{{ grant.repository.name }}</td>
+                                <td class="text-muted small">{{ grant.granted_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td class="text-center">
+                                    <form method="POST"
+                                        action="{{ url_for('revoke_source_access', grant_id=grant.id) }}"
+                                        style="display:inline;"
+                                        onsubmit="return confirm('Revoke source code access for {{ grant.user.name|e }} on {{ grant.repository.name|e }}? They will lose access immediately.')">
+                                        <button type="submit" class="btn btn-sm btn-danger" title="Revoke Access">
+                                            <i class="fas fa-ban mr-1"></i> Revoke
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="p-5 text-center">
+                    <i class="fas fa-unlock-alt fa-2x text-muted mb-3 d-block"></i>
+                    <p class="text-muted mb-0">No source code access grants exist yet.</p>
+                </div>
                 {% endif %}
             </div>
         </div>

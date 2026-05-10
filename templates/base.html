@@ -208,6 +208,207 @@
         .bg-navy {
             background-color: var(--bg-primary) !important;
         }
+
+        /* ================================================================
+           MOBILE & TABLET RESPONSIVE — Full Coverage
+           ================================================================ */
+
+        /* --- Tablet (up to 991px) --- */
+        @media (max-width: 991.98px) {
+
+            /* Navbar */
+            .navbar {
+                padding: 0.6rem 1rem;
+            }
+
+            .navbar-collapse {
+                background-color: var(--bg-secondary);
+                padding: 0.75rem 1rem;
+                border-top: 1px solid var(--bg-tertiary);
+                border-radius: 0 0 8px 8px;
+            }
+
+            .nav-link {
+                margin-left: 0 !important;
+                padding: 0.6rem 0 !important;
+                border-bottom: 1px solid var(--bg-tertiary);
+            }
+
+            .nav-link:last-child {
+                border-bottom: none;
+            }
+
+            /* Hamburger icon color */
+            .navbar-toggler {
+                border-color: var(--accent) !important;
+            }
+
+            .navbar-toggler-icon {
+                background-image: url("data:image/svg+xml,%3csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2230%22 height=%2230%22 viewBox=%220 0 30 30%22%3e%3cpath stroke=%22rgba(100,255,218,0.9)%22 stroke-linecap=%22round%22 stroke-miterlimit=%2210%22 stroke-width=%222%22 d=%22M4 7h22M4 15h22M4 23h22%22/%3e%3c/svg%3e") !important;
+            }
+
+            /* Clock bar */
+            #sticky-clock-bar {
+                top: 57px;
+            }
+
+            /* Main content margin */
+            .container {
+                margin-top: 150px !important;
+            }
+        }
+
+        /* --- Mobile (up to 767px) --- */
+        @media (max-width: 767.98px) {
+
+            /* Sidebar becomes full-width on mobile */
+            .col-md-3,
+            .col-md-9 {
+                flex: 0 0 100%;
+                max-width: 100%;
+            }
+
+            /* Card grid cols become single column */
+            .col-md-6 {
+                flex: 0 0 100%;
+                max-width: 100%;
+            }
+
+            /* Analytics cards (col-md-4) become single column */
+            .col-md-4 {
+                flex: 0 0 100%;
+                max-width: 100%;
+                margin-bottom: 1rem;
+            }
+
+            /* Sticky clock bar */
+            #sticky-clock-bar {
+                top: 55px;
+                padding: 4px 0;
+            }
+
+            .clock-time-sticky {
+                font-size: 1rem !important;
+            }
+
+            .clock-date-sticky {
+                display: none !important;
+            }
+
+            .clock-divider {
+                display: none !important;
+            }
+
+            .clock-label {
+                font-size: 0.75rem;
+            }
+
+            /* Reduce main top margin */
+            .container {
+                margin-top: 130px !important;
+            }
+
+            /* Navbar brand smaller */
+            .navbar-brand {
+                font-size: 1.1rem;
+            }
+
+            /* Tables — ensure horizontal scroll */
+            .table-responsive {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            /* Larger touch targets for buttons */
+            .btn {
+                min-height: 40px;
+                font-size: 0.8rem;
+            }
+
+            .btn-sm {
+                min-height: 36px;
+                font-size: 0.75rem;
+            }
+
+            /* Cards padding smaller */
+            .card-body {
+                padding: 0.85rem;
+            }
+
+            .card-header {
+                padding: 0.75rem 1rem;
+            }
+
+            /* List group sidebar items — bigger for touch */
+            .list-group-item {
+                padding: 0.85rem 1rem;
+                font-size: 0.95rem;
+            }
+
+            /* Headers */
+            h2 {
+                font-size: 1.4rem;
+            }
+
+            h4 {
+                font-size: 1.1rem;
+            }
+
+            h5 {
+                font-size: 1rem;
+            }
+
+            /* Modals — full width on mobile */
+            .modal-dialog {
+                margin: 0.5rem;
+                max-width: calc(100% - 1rem);
+            }
+
+            /* Flash messages */
+            .alert {
+                font-size: 0.9rem;
+                padding: 0.65rem 1rem;
+            }
+
+            /* Button groups wrap on mobile */
+            .btn-group {
+                flex-wrap: wrap;
+                gap: 4px;
+            }
+
+            .btn-group .btn {
+                flex: 0 0 auto;
+            }
+
+            /* Display 4 numbers smaller on mobile */
+            .display-4 {
+                font-size: 2rem !important;
+            }
+        }
+
+        /* --- Small Mobile (up to 480px) --- */
+        @media (max-width: 480px) {
+            .container {
+                margin-top: 120px !important;
+                padding-left: 10px;
+                padding-right: 10px;
+            }
+
+            h2 {
+                font-size: 1.2rem;
+            }
+
+            .navbar-brand {
+                font-size: 1rem;
+            }
+
+            /* Card action button groups stack vertically */
+            .d-flex.justify-content-between.align-items-center.flex-wrap {
+                flex-direction: column;
+                align-items: flex-start !important;
+                gap: 8px;
+            }
+        }
     </style>
 </head>
 

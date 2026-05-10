@@ -1,21 +1,4 @@
-"""
-================================================================================
-PROJECT TITLE: Intelligent IoT Collaboration and Repository Management Platform
-================================================================================
-Description:
-  Enterprise-grade IoT platform with strict role-based access control (RBAC).
-  Features:
-  - Roles: Super Admin (Crown/Star), Admin, User.
-  - Typography: Times New Roman (Enforced in templates).
-  - Theme: Deep Navy/Teal.
-  - Repository Management: Strict approval workflow.
-  - Membership Control: Owner manages members; Admin overrides.
 
-Author: Enterprise Architect
-Date: 2026-02-13
-Version: 4.0 (Enterprise Refactor)
-================================================================================
-"""
 import os
 import shutil
 import random
@@ -33,7 +16,14 @@ from flask_mail import Mail, Message
 # Configuration
 class Config:
     SECRET_KEY = os.environ.get('SECRET_KEY') or 'enterprise-secure-key-change-in-production'
-    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or 'sqlite:///iot_platform.db'
+
+    database_url = os.environ.get("DATABASE_URL")
+
+    if database_url and database_url.startswith("postgres://"):
+        database_url = database_url.replace("postgres://", "postgresql://", 1)
+
+    SQLALCHEMY_DATABASE_URI = database_url or 'sqlite:///iot_platform.db'
+
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     UPLOAD_FOLDER = os.path.join(os.getcwd(), 'user_data')
     MAX_CONTENT_LENGTH = 100 * 1024 * 1024  # 100MB Max Upload
@@ -43,8 +33,8 @@ class Config:
     MAIL_SERVER = 'smtp.gmail.com'
     MAIL_PORT = 587
     MAIL_USE_TLS = True
-    MAIL_USERNAME = os.environ.get('MAIL_USERNAME') or 'your-email@gmail.com'
-    MAIL_PASSWORD = os.environ.get('MAIL_PASSWORD') or 'your-app-password'
+    MAIL_USERNAME = os.environ.get('MAIL_USERNAME') or 'iotprofessional01@gmail.com'
+    MAIL_PASSWORD = os.environ.get('MAIL_PASSWORD') or 'snbp dxux qole fpgu'
     MAIL_DEFAULT_SENDER = MAIL_USERNAME
     # MAIL_DEBUG = True # Uncomment for debugging
 
@@ -125,9 +115,10 @@ class Repository(db.Model):
     status = db.Column(db.String(20), default='pending') # pending, approved, denied
     
     # Relationships
-    files = db.relationship('RepoFile', backref='repository', cascade="all, delete", lazy=True)
-    access_grants = db.relationship('SourceAccess', backref='repository', cascade="all, delete", lazy=True)
-    members = db.relationship('ProjectMember', backref='project', cascade="all, delete", lazy=True)
+    files = db.relationship('RepoFile', backref='repository', cascade='all, delete-orphan', passive_deletes=True, lazy=True)
+    access_grants = db.relationship('SourceAccess', backref='repository', cascade='all, delete-orphan', passive_deletes=True, lazy=True)
+    members = db.relationship('ProjectMember', backref='project', cascade='all, delete-orphan', passive_deletes=True, lazy=True)
+    access_requests = db.relationship('SourceCodeAccessRequest', backref='repository', cascade='all, delete-orphan', passive_deletes=True, lazy=True)
 
     @property
     def days_remaining(self):
@@ -169,6 +160,10 @@ class SourceAccess(db.Model):
     granted_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False) # Admin ID
     granted_at = db.Column(db.DateTime, default=datetime.utcnow)
 
+    # Relationships for easy template access
+    user = db.relationship('User', foreign_keys=[user_id], backref='source_access_grants')
+    granted_by_user = db.relationship('User', foreign_keys=[granted_by])
+
 class ProjectMember(db.Model):
     __tablename__ = 'project_members'
     id = db.Column(db.Integer, primary_key=True)
@@ -183,15 +178,18 @@ class ProjectMember(db.Model):
 class SourceCodeAccessRequest(db.Model):
     __tablename__ = 'source_access_requests'
     id = db.Column(db.Integer, primary_key=True)
-    repo_id = db.Column(db.Integer, db.ForeignKey('repositories.id'), nullable=False)
+    repo_id = db.Column(
+        db.Integer,
+        db.ForeignKey('repositories.id', ondelete='CASCADE'),
+        nullable=False
+    )
     requester_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
-    status = db.Column(db.String(20), default='pending') # pending, approved, rejected
+    status = db.Column(db.String(20), default='pending')  # pending, approved, rejected
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     message = db.Column(db.Text, nullable=True)
     reviewed_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
     reviewed_at = db.Column(db.DateTime, nullable=True)
 
-    repository = db.relationship('Repository', backref='access_requests')
     requester = db.relationship('User', foreign_keys=[requester_id], backref='source_requests')
 
 class RepositoryRequest(db.Model):
@@ -335,12 +333,18 @@ def login():
         user = User.query.filter_by(email=email).first()
         
         if user and user.check_password(password):
+            # Check if account is blocked
+            if user.is_blocked:
+                flash('Your account has been blocked. Please contact the Super Admin.', 'danger')
+                return render_template('auth/login.html')
             if user.status != 'approved' and user.role != 'super_admin':
                 flash('Account pending approval or has been rejected.', 'warning')
-                return render_template('auth/login.html') # Stay on page to show message
+                return render_template('auth/login.html')
             login_user(user)
             flash(f'Welcome back, {user.name}!', 'success')
-            if user.role in ['admin', 'super_admin']:
+            if user.role == 'super_admin':
+                return redirect(url_for('super_admin_dashboard'))
+            if user.role == 'admin':
                 return redirect(url_for('admin_dashboard'))
             return redirect(url_for('user_dashboard'))
         else:
@@ -515,11 +519,15 @@ def super_admin_dashboard():
     source_requests = SourceCodeAccessRequest.query.filter_by(status='pending').all()
     all_projects = Repository.query.all()
     
+    # All ACTIVE source code access grants (for revoke functionality)
+    active_grants = SourceAccess.query.all()
+    
     return render_template('dashboards/super_admin_dashboard.html',
                            admins=admins,
                            all_users=all_users,
                            source_requests=source_requests,
-                           all_projects=all_projects)
+                           all_projects=all_projects,
+                           active_grants=active_grants)
 
 @app.route('/request-access/<int:repo_id>')
 @login_required
@@ -568,6 +576,42 @@ def handle_source_request(req_id, action):
         flash('Request rejected.', 'warning')
         
     db.session.commit()
+    return redirect(url_for('super_admin_dashboard'))
+
+@app.route('/super-admin/revoke-access/<int:grant_id>', methods=['POST'])
+@super_admin_required
+def revoke_source_access(grant_id):
+    """
+    Super Admin: Revoke a previously granted source code access.
+    Deletes the SourceAccess record so the user loses access immediately.
+    Also resets any linked approved request so the user may re-apply.
+    """
+    grant = SourceAccess.query.get_or_404(grant_id)
+    
+    # Eager load for flash message before deletion
+    user_name = grant.user.name
+    repo_name = grant.repository.name
+    repo_id   = grant.repo_id
+    user_id   = grant.user_id
+
+    # Reset the linked approved request so the user can request again if needed
+    linked_req = SourceCodeAccessRequest.query.filter_by(
+        repo_id=repo_id,
+        requester_id=user_id,
+        status='approved'
+    ).first()
+    if linked_req:
+        linked_req.status = 'revoked'  # Mark as revoked (not pending) so history is kept
+        
+    db.session.delete(grant)
+    db.session.commit()
+    
+    app.logger.info(
+        f"[ACCESS REVOKED] Super Admin {current_user.name} revoked "
+        f"source code access for {user_name} on repo '{repo_name}' "
+        f"at {datetime.utcnow().isoformat()}"
+    )
+    flash(f'Source code access for "{user_name}" on "{repo_name}" has been revoked.', 'warning')
     return redirect(url_for('super_admin_dashboard'))
 
 # --------------------------------------------------------------------------
@@ -975,6 +1019,56 @@ def handle_user_status(user_id, action):
     db.session.commit()
     return redirect(url_for('admin_dashboard'))
 
+@app.route('/super-admin/block-user/<int:user_id>/<action>', methods=['POST'])
+@super_admin_required
+def block_user(user_id, action):
+    """
+    Super Admin can block or unblock any user.
+    Rules:
+      - Cannot block yourself.
+      - Cannot block another Super Admin.
+    """
+    target = User.query.get_or_404(user_id)
+
+    if target.id == current_user.id:
+        flash('You cannot block yourself.', 'danger')
+        return redirect(url_for('super_admin_dashboard'))
+
+    if target.role == 'super_admin':
+        flash('Super Admin accounts cannot be blocked.', 'danger')
+        return redirect(url_for('super_admin_dashboard'))
+
+    try:
+        if action == 'block':
+            target.is_blocked = True
+            target.blocked_at = datetime.utcnow()
+            target.blocked_by = current_user.id
+            db.session.commit()
+            app.logger.warning(
+                f"[USER BLOCKED] Super Admin {current_user.name} blocked "
+                f"{target.name} (ID={target.id}) at {datetime.utcnow().isoformat()}"
+            )
+            flash(f'User "{target.name}" has been blocked successfully.', 'warning')
+        elif action == 'unblock':
+            target.is_blocked = False
+            target.blocked_at = None
+            target.blocked_by = None
+            db.session.commit()
+            app.logger.info(
+                f"[USER UNBLOCKED] Super Admin {current_user.name} unblocked "
+                f"{target.name} (ID={target.id}) at {datetime.utcnow().isoformat()}"
+            )
+            flash(f'User "{target.name}" has been unblocked successfully.', 'success')
+        else:
+            flash('Invalid action.', 'danger')
+    except Exception as e:
+        db.session.rollback()
+        app.logger.error(f"[BLOCK ERROR] User ID={user_id} | Error: {str(e)}")
+        flash(f'Error updating user status: {str(e)}', 'danger')
+
+    return redirect(url_for('super_admin_dashboard'))
+
+
 @app.route('/admin/delete-user/<int:user_id>')
 @super_admin_required
 def delete_user(user_id):
@@ -1019,10 +1113,10 @@ if __name__ == '__main__':
         
         # Determine if we need to seed the Super Admin
         if not User.query.filter_by(role='super_admin').first():
-            sa = User(name="Super Admin", email="admin@iot.com", role='super_admin', status='approved')
+            sa = User(name="Super Admin", email="iotprofessional01@gmail.com", role='super_admin', status='approved')
             sa.set_password("admin123")
             db.session.add(sa)
             db.session.commit()
-            print(">>> System Initialized. Super Admin: admin@iot.com / admin123")
+            print(">>>> System Initialized. Super Admin: iotprofessional01@gmail.com / admin123")
             
     app.run(debug=True)
