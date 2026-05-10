@@ -1106,17 +1106,26 @@ def not_found_error(error):
 # MAIN ENTRY POINT
 # --------------------------------------------------------------------------
 
+with app.app_context():
+    # Create all database tables
+    db.create_all()
+
+    # Create Super Admin if not exists
+    if not User.query.filter_by(role='super_admin').first():
+        sa = User(
+            name="Super Admin",
+            email="iotprofessional01@gmail.com",
+            role='super_admin',
+            status='approved'
+        )
+
+        sa.set_password("admin123")
+
+        db.session.add(sa)
+        db.session.commit()
+
+        print(">>>> System Initialized. Super Admin Created")
+
+
 if __name__ == '__main__':
-    with app.app_context():
-        # Ensure clean state if needed or just create
-        db.create_all()
-        
-        # Determine if we need to seed the Super Admin
-        if not User.query.filter_by(role='super_admin').first():
-            sa = User(name="Super Admin", email="iotprofessional01@gmail.com", role='super_admin', status='approved')
-            sa.set_password("admin123")
-            db.session.add(sa)
-            db.session.commit()
-            print(">>>> System Initialized. Super Admin: iotprofessional01@gmail.com / admin123")
-            
     app.run(debug=True)
